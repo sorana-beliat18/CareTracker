@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import RoleQuickNav from "../components/RoleQuickNav";
 import AppointmentCard from "../components/AppointmentCard";
-import { getAppointments, bookAppointment } from "../services/careService";
-import { Plus, Calendar, Clock, CheckCircle2, Activity, Search } from "lucide-react";
+import { getAppointments } from "../services/careService";
+import { Calendar, Clock, CheckCircle2, Activity, Search } from "lucide-react";
 
 const sampleAppointments = [
   { id: 1, patient: "John Doe", time: "10:00 AM", date: "Nov 24, 2026", reason: "General Check-up", doctor: "Dr. Elena Vance", status: "Waiting" },
@@ -16,8 +16,6 @@ const sampleAppointments = [
 export default function Dashboard() {
   const { user } = useAuth() || {};
   const [appointments, setAppointments] = useState([]);
-  const [showForm, setShowForm] = useState(false);
-  const [newAppointment, setNewAppointment] = useState({ patient: "", date: "", time: "", reason: "", doctor: "" });
   const [filter, setFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -32,29 +30,6 @@ export default function Dashboard() {
     };
     fetchAppointments();
   }, []);
-
-  const handleAddAppointment = async (e) => {
-    e.preventDefault();
-    if (!newAppointment.patient.trim()) return;
-    try {
-      const created = await bookAppointment(newAppointment);
-      setAppointments([...appointments, created]);
-    } catch {
-      setAppointments([
-        ...appointments,
-        {
-          id: Date.now(),
-          ...newAppointment,
-          time: newAppointment.time || "03:30 PM",
-          date: newAppointment.date || "Nov 24, 2026",
-          doctor: newAppointment.doctor || "Dr. Elena Vance",
-          status: "Confirmed"
-        }
-      ]);
-    }
-    setShowForm(false);
-    setNewAppointment({ patient: "", date: "", time: "", reason: "", doctor: "" });
-  };
 
   const handleUpdateStatus = (id, status) => {
     setAppointments(
@@ -102,13 +77,6 @@ export default function Dashboard() {
             </h1>
             <p className="text-sm text-slate-500 mt-1">{todayFormatted}</p>
           </div>
-          <button
-            onClick={() => setShowForm(true)}
-            className="bg-[#0f766e] text-white px-4 py-2.5 rounded-xl font-medium text-sm flex items-center space-x-2 shadow-xs hover:bg-[#115e59] transition-colors self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Appointment</span>
-          </button>
         </div>
 
         {/* Quick-Navigation Action Bar */}
@@ -221,109 +189,6 @@ export default function Dashboard() {
           )}
         </div>
       </div>
-
-      {/* Modal */}
-      {showForm && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <form
-            onSubmit={handleAddAppointment}
-            className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl w-full max-w-md"
-          >
-            <h2 className="text-xl font-bold text-slate-900 mb-1">Book New Appointment</h2>
-            <p className="text-xs text-slate-500 mb-5">Schedule a patient visit on today&apos;s clinical board.</p>
-
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="patient" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Patient Name
-                </label>
-                <input
-                  type="text"
-                  id="patient"
-                  required
-                  placeholder="e.g., Clara Oswald"
-                  value={newAppointment.patient}
-                  onChange={(e) => setNewAppointment({ ...newAppointment, patient: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="date" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Date
-                  </label>
-                  <input
-                    type="text"
-                    id="date"
-                    placeholder="Nov 24, 2026"
-                    value={newAppointment.date}
-                    onChange={(e) => setNewAppointment({ ...newAppointment, date: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="time" className="block text-xs font-semibold text-slate-700 mb-1">
-                    Time
-                  </label>
-                  <input
-                    type="text"
-                    id="time"
-                    placeholder="03:30 PM"
-                    value={newAppointment.time}
-                    onChange={(e) => setNewAppointment({ ...newAppointment, time: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="reason" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Visit Reason
-                </label>
-                <input
-                  type="text"
-                  id="reason"
-                  placeholder="e.g., Routine Check-up"
-                  value={newAppointment.reason}
-                  onChange={(e) => setNewAppointment({ ...newAppointment, reason: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="doctor" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Assigned Doctor
-                </label>
-                <input
-                  type="text"
-                  id="doctor"
-                  placeholder="e.g., Dr. Elena Vance"
-                  value={newAppointment.doctor}
-                  onChange={(e) => setNewAppointment({ ...newAppointment, doctor: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end space-x-2 mt-6">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="bg-[#0f766e] text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#115e59] transition-colors"
-              >
-                Book Appointment
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
     </main>
   );
 }

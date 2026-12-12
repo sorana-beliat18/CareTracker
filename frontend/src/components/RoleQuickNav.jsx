@@ -13,7 +13,7 @@ const roleNavItems = {
     { path: "/dashboard", title: "Dashboard", subtitle: "Clinic overview & schedule", icon: ClipboardList },
     { path: "/queue", title: "Live Queue", subtitle: "Manage patient queue", icon: Users },
     { path: "/doctortreatments", title: "Doctor Treatments", subtitle: "Prescribe & track adherence", icon: ClipboardCheck },
-    { path: "/pateincehistory", title: "Patient History", subtitle: "Patient records & notes", icon: FileText }
+    { path: "/patienthistory", title: "Patient History", subtitle: "Patient records & notes", icon: FileText }
   ]
 };
 
