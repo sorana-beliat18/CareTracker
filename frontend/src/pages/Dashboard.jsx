@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import RoleQuickNav from "../components/RoleQuickNav";
-import PatientDashboard from "./PatientDashboard";
 import { useAuth } from "../context/AuthContext";
+import RoleQuickNav from "../components/RoleQuickNav";
 import AppointmentCard from "../components/AppointmentCard";
 import { getAppointments, bookAppointment } from "../services/careService";
 import { Plus, Calendar, Clock, CheckCircle2, Activity, Search } from "lucide-react";
@@ -16,21 +15,6 @@ const sampleAppointments = [
 
 export default function Dashboard() {
   const { user } = useAuth() || {};
-
-  return (
-    <>
-      <RoleQuickNav role={user?.role || "doctor"} />
-      {/* Existing content */}
-    </>
-  );
-}
-```
-
-### Create `DoctorTreatments.jsx`
-
-```jsx
-frontend/src/pages/DoctorTreatments.jsx
-<<<<<<< SEARCH
   const [appointments, setAppointments] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [newAppointment, setNewAppointment] = useState({ patient: "", date: "", time: "", reason: "", doctor: "" });
@@ -80,8 +64,6 @@ frontend/src/pages/DoctorTreatments.jsx
     );
   };
 
-  const [previewRole, setPreviewRole] = useState(user?.role === "doctor" ? "doctor" : "patient");
-
   const totalCount = appointments.length;
   const waitingCount = appointments.filter((a) => a.status === "Waiting").length;
   const confirmedCount = appointments.filter((a) => a.status === "Confirmed").length;
@@ -128,6 +110,9 @@ frontend/src/pages/DoctorTreatments.jsx
             <span>New Appointment</span>
           </button>
         </div>
+
+        {/* Quick-Navigation Action Bar */}
+        <RoleQuickNav role={user?.role || "doctor"} />
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
