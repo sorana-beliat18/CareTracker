@@ -5,6 +5,9 @@ import { connectDatabase } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 
+import queueRoutes from "./routes/queueRoutes.js";
+import planRoutes from "./routes/planRoutes.js";
+
 const app = express();
 
 const allowedOrigins = [
@@ -32,6 +35,9 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/notifications", notificationRoutes);
+
+app.use("/api/queue", queueRoutes);
+app.use("/api", planRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);
