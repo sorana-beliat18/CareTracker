@@ -18,12 +18,12 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/patientdashboard" element={<ProtectedRoute><PatientDashboard /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/queue" element={<ProtectedRoute><Queue /></ProtectedRoute>} />
-        <Route path="/treatments" element={<ProtectedRoute><Treatments /></ProtectedRoute>} />
-        <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/patientdashboard" element={<PatientDashboard />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/queue" element={<Queue />} />
+        <Route path="/treatments" element={<Treatments />} />
+        <Route path="/history" element={<History />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </>
