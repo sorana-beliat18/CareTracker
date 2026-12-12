@@ -126,48 +126,7 @@ export default function PatientDashboard() {
         </div>
 
         {/* Quick-Navigation Action Bar */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-          <Link
-            to="/queue"
-            className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0f766e] transition-colors"
-          >
-            <div className="bg-[#0f766e]/10 text-[#0f766e] p-2.5 rounded-xl">
-              <Users className="w-5 h-5" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900">Live Queue</h2>
-            <p className="text-sm text-slate-500">Check current wait times</p>
-          </Link>
-          <Link
-            to="/treatments"
-            className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0f766e] transition-colors"
-          >
-            <div className="bg-[#0f766e]/10 text-[#0f766e] p-2.5 rounded-xl">
-              <Pill className="w-5 h-5" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900">Treatments</h2>
-            <p className="text-sm text-slate-500">Active prescriptions & plans</p>
-          </Link>
-          <Link
-            to="/history"
-            className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0f766e] transition-colors"
-          >
-            <div className="bg-[#0f766e]/10 text-[#0f766e] p-2.5 rounded-xl">
-              <FileText className="w-5 h-5" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900">Medical History</h2>
-            <p className="text-sm text-slate-500">Past visits & lab results</p>
-          </Link>
-          <Link
-            to="/profile"
-            className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0f766e] transition-colors"
-          >
-            <div className="bg-[#0f766e]/10 text-[#0f766e] p-2.5 rounded-xl">
-              <UserCircle className="w-5 h-5" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900">My Profile</h2>
-            <p className="text-sm text-slate-500">Personal & insurance info</p>
-          </Link>
-        </div>
+        <RoleQuickNav role={user?.role || "patient"} />
 
         {/* Main 2-Column Bento Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
