@@ -104,7 +104,6 @@ export default function Treatments() {
           </div>
         </div>
       )}
-      )}
 
       <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs mb-4">
         <h2 className="text-xl font-bold text-slate-900 mb-4">Today's Daily Checklist</h2>
