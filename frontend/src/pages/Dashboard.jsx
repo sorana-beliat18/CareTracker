@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import RoleQuickNav from "../components/RoleQuickNav";
 import PatientDashboard from "./PatientDashboard";
 import { useAuth } from "../context/AuthContext";
 import AppointmentCard from "../components/AppointmentCard";
@@ -14,7 +15,22 @@ const sampleAppointments = [
 ];
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user } = useAuth() || {};
+
+  return (
+    <>
+      <RoleQuickNav role={user?.role || "doctor"} />
+      {/* Existing content */}
+    </>
+  );
+}
+```
+
+### Create `DoctorTreatments.jsx`
+
+```jsx
+frontend/src/pages/DoctorTreatments.jsx
+<<<<<<< SEARCH
   const [appointments, setAppointments] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [newAppointment, setNewAppointment] = useState({ patient: "", date: "", time: "", reason: "", doctor: "" });
