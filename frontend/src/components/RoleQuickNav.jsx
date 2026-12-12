@@ -26,6 +26,7 @@ export default function RoleQuickNav({ role }) {
         <Link
           key={item.path}
           to={item.path}
+          state={{ from: role === "doctor" ? "/dashboard" : "/patientdashboard" }}
           className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs flex flex-col items-center justify-center text-center space-y-2 hover:border-[#0f766e] transition-colors"
         >
           <div className="bg-[#0f766e]/10 text-[#0f766e] p-2.5 rounded-xl">
