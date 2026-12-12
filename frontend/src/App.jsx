@@ -9,6 +9,8 @@ import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import PatientDashboard from "./pages/PatientDashboard";
+import DoctorTreatments from "./pages/DoctorTreatments";
+import PatientHistory from "./pages/PatientHistory";
 
 export default function App() {
   return (
@@ -18,14 +20,14 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/patientdashboard" element={<ProtectedRoute><PatientDashboard /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/queue" element={<ProtectedRoute><Queue /></ProtectedRoute>} />
-        <Route path="/treatments" element={<ProtectedRoute><Treatments /></ProtectedRoute>} />
-        <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
-        <Route path="/doctortreatments" element={<ProtectedRoute><DoctorTreatments /></ProtectedRoute>} />
-        <Route path="/pateincehistory" element={<ProtectedRoute><PatientHistory /></ProtectedRoute>} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/patientdashboard" element={<PatientDashboard />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/queue" element={<Queue />} />
+        <Route path="/treatments" element={<Treatments />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/doctortreatments" element={<DoctorTreatments />} />
+        <Route path="/patienthistory" element={<PatientHistory />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </>
