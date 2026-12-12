@@ -6,6 +6,13 @@ export default function ProtectedRoute({ children, roles }) {
 
   if (loading) return <div className="loading">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />;
+  if (roles && !roles.includes(user.role)) {
+    return (
+      <Navigate
+        to={user.role === "doctor" ? "/dashboard" : "/patientdashboard"}
+        replace
+      />
+    );
+  }
   return children;
 }

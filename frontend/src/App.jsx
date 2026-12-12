@@ -1,6 +1,3 @@
-import Queue from "./pages/Queue";
-import Treatments from "./pages/Treatments";
-import History from "./pages/History";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -11,6 +8,9 @@ import Dashboard from "./pages/Dashboard";
 import PatientDashboard from "./pages/PatientDashboard";
 import DoctorTreatments from "./pages/DoctorTreatments";
 import PatientHistory from "./pages/PatientHistory";
+import Queue from "./pages/Queue";
+import Treatments from "./pages/Treatments";
+import History from "./pages/History";
 
 export default function App() {
   return (
@@ -20,14 +20,77 @@ export default function App() {
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/patientdashboard" element={<PatientDashboard />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/queue" element={<Queue />} />
-        <Route path="/treatments" element={<Treatments />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/doctortreatments" element={<DoctorTreatments />} />
-        <Route path="/patienthistory" element={<PatientHistory />} />
+
+        {/* Doctor-only routes */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute roles={["doctor"]}>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/doctortreatments"
+          element={
+            <ProtectedRoute roles={["doctor"]}>
+              <DoctorTreatments />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/patienthistory"
+          element={
+            <ProtectedRoute roles={["doctor"]}>
+              <PatientHistory />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Patient-only routes */}
+        <Route
+          path="/patientdashboard"
+          element={
+            <ProtectedRoute roles={["patient"]}>
+              <PatientDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/treatments"
+          element={
+            <ProtectedRoute roles={["patient"]}>
+              <Treatments />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/history"
+          element={
+            <ProtectedRoute roles={["patient"]}>
+              <History />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Shared authenticated routes */}
+        <Route
+          path="/queue"
+          element={
+            <ProtectedRoute roles={["doctor", "patient"]}>
+              <Queue />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute roles={["doctor", "patient"]}>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </>
