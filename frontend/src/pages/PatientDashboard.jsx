@@ -4,6 +4,7 @@ import { Users, Pill, FileText, UserCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { bookAppointment, getAppointments } from "../services/careService";
 import AppointmentCard from "../components/AppointmentCard";
+import RoleQuickNav from "../components/RoleQuickNav";
 
 const samplePatientAppointments = [
   {
