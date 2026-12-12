@@ -29,7 +29,7 @@ const samplePatientAppointments = [
 
 export default function PatientDashboard() {
   const { user } = useAuth() || {};
-  const [appointments, setAppointments] = useState(samplePatientAppointments);
+  const [appointments, setAppointments] = useState([]);
   const [newAppointment, setNewAppointment] = useState({
     department: "",
     doctor: "",
@@ -44,14 +44,36 @@ export default function PatientDashboard() {
       try {
         const data = await getAppointments();
         if (data && data.length > 0) {
-          setAppointments(data);
+          const filteredAppointments = data.filter(
+            (appointment) =>
+              appointment.patient === user?.name ||
+              appointment.patientEmail === user?.email ||
+              appointment.patientId === user?._id
+          );
+          setAppointments(filteredAppointments);
+        } else {
+          // Fallback to sample appointments with user's name
+          const fallbackAppointments = samplePatientAppointments.map(
+            (appointment) => ({
+              ...appointment,
+              patient: user?.name || "Patient"
+            })
+          );
+          setAppointments(fallbackAppointments);
         }
       } catch {
         // Keep sample appointments when backend is offline
+        const fallbackAppointments = samplePatientAppointments.map(
+          (appointment) => ({
+            ...appointment,
+            patient: user?.name || "Patient"
+          })
+        );
+        setAppointments(fallbackAppointments);
       }
     };
     fetchAppointments();
-  }, []);
+  }, [user]);
 
   const handleAddAppointment = async (e) => {
     e.preventDefault();
@@ -67,7 +89,8 @@ export default function PatientDashboard() {
 
     const fallbackEntry = {
       id: Date.now(),
-      patient: user?.name || "Clara Oswald",
+      patient: user?.name || "Patient",
+      patientEmail: user?.email || "",
       doctor: newAppointment.doctor,
       date: newAppointment.date,
       time: newAppointment.time,
