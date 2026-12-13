@@ -83,11 +83,19 @@ MONGODB_URI=mongodb+srv://DATABASE_USERNAME:DATABASE_PASSWORD@YOUR_CLUSTER.mongo
 DATABASE_NAME=caretracker
 JWT_SECRET=use_a_long_random_secret
 FRONTEND_URL=http://localhost:5173
+CLINIC_NAME=Spitalul Clinic Județean de Urgență „Pius Brînzeu” Timișoara
+CLINIC_ADDRESS=Bulevardul Liviu Rebreanu 156, 300723 Timișoara, Romania
+CLINIC_PHONE=0356 433 111
+CLINIC_HOURS=Open 24/7
 ```
 
 Replace `DATABASE_USERNAME` and `DATABASE_PASSWORD` with the database user's
 credentials from Atlas **Database Access**. If a password contains reserved URI
 characters, URL-encode them before placing it in `MONGODB_URI`.
+`CLINIC_NAME`, `CLINIC_ADDRESS`, `CLINIC_PHONE`, and `CLINIC_HOURS` are public
+details and can be overridden for another deployment. The clinic page links
+to Google Maps directions using the address and does not require a Google Maps
+API key.
 
 Never commit the `.env` file or paste the database password into screenshots,
 source control, or project reports.
@@ -164,6 +172,8 @@ API endpoints:
   patient; `GET /api/patients/me/history` returns the signed-in patient's own
   history.
 - `GET /api/doctors` lists doctors available for appointment booking.
+- `GET /api/clinic` returns the public clinic name, address, and Google Maps
+  directions URL.
 - `GET` and `POST /api/appointments` list or create appointments. Patients can
   only access their own appointments; doctors see appointments assigned to
   them, and receptionists can manage all appointments.

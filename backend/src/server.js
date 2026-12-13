@@ -10,6 +10,7 @@ import planRoutes from "./routes/planRoutes.js";
 import appointmentRoutes from "./routes/appointmentRoutes.js";
 import patientRoutes from "./routes/patientRoutes.js";
 import checkInRoutes from "./routes/checkInRoutes.js";
+import clinicRoutes from "./routes/clinicRoutes.js";
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use("/api", planRoutes);
 app.use("/api", appointmentRoutes);
 app.use("/api/patients", patientRoutes);
 app.use("/api/checkins", checkInRoutes);
+app.use("/api/clinic", clinicRoutes);
 
 app.use((error, req, res, next) => {
   console.error(error);

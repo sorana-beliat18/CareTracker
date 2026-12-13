@@ -47,7 +47,8 @@ export default function Navbar() {
         ["Queue", "/queue"],
         ["Treatments", "/doctortreatments"],
         ["Patient History", "/patienthistory"],
-        ["Profile", "/profile"]
+        ["Profile", "/profile"],
+        ["Clinic location", "/clinic"]
       ]
     : user?.role === "patient"
       ? [
@@ -55,9 +56,12 @@ export default function Navbar() {
           ["Queue", "/queue"],
           ["Treatments", "/treatments"],
           ["History", "/history"],
-          ["Profile", "/profile"]
+          ["Profile", "/profile"],
+          ["Clinic location", "/clinic"]
         ]
-      : [["Queue", "/queue"]];
+      : user
+        ? [["Queue", "/queue"], ["Clinic location", "/clinic"]]
+        : [];
 
   return (
     <nav className="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-50 px-4 py-2.5 flex items-center justify-between">
@@ -100,6 +104,14 @@ export default function Navbar() {
           CareTracker
         </span>
       </Link>
+      {!user && (
+        <Link
+          to="/clinic"
+          className="ml-auto text-sm font-medium text-slate-700 hover:text-[#0f766e]"
+        >
+          Clinic location
+        </Link>
+      )}
 
       {user && (
         <div className="flex items-center space-x-4">
