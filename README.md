@@ -97,6 +97,10 @@ details and can be overridden for another deployment. The clinic page links
 to Google Maps directions using the address and does not require a Google Maps
 API key.
 
+The public FAQ assistant answers a small curated set of clinic and app questions
+in the browser. It does not use an AI model, provide medical advice, send chat
+messages to the backend, or store conversation history.
+
 Never commit the `.env` file or paste the database password into screenshots,
 source control, or project reports.
 
@@ -172,8 +176,8 @@ API endpoints:
   patient; `GET /api/patients/me/history` returns the signed-in patient's own
   history.
 - `GET /api/doctors` lists doctors available for appointment booking.
-- `GET /api/clinic` returns the public clinic name, address, and Google Maps
-  directions URL.
+- `GET /api/clinic` returns the public clinic name, address, phone, opening
+  hours, and Google Maps directions URL.
 - `GET` and `POST /api/appointments` list or create appointments. Patients can
   only access their own appointments; doctors see appointments assigned to
   them, and receptionists can manage all appointments.

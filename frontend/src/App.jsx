@@ -12,6 +12,7 @@ import Queue from "./pages/Queue";
 import Treatments from "./pages/Treatments";
 import History from "./pages/History";
 import ClinicLocation from "./pages/ClinicLocation";
+import FaqAssistant from "./pages/FaqAssistant";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/clinic" element={<ClinicLocation />} />
+        <Route path="/faq" element={<FaqAssistant />} />
 
         {/* Doctor-only routes */}
         <Route

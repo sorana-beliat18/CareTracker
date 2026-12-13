@@ -8,7 +8,8 @@ export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState([]);
-  const [open, setOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -48,7 +49,8 @@ export default function Navbar() {
         ["Treatments", "/doctortreatments"],
         ["Patient History", "/patienthistory"],
         ["Profile", "/profile"],
-        ["Clinic location", "/clinic"]
+        ["Clinic location", "/clinic"],
+        ["FAQ assistant", "/faq"]
       ]
     : user?.role === "patient"
       ? [
@@ -57,10 +59,11 @@ export default function Navbar() {
           ["Treatments", "/treatments"],
           ["History", "/history"],
           ["Profile", "/profile"],
-          ["Clinic location", "/clinic"]
+          ["Clinic location", "/clinic"],
+          ["FAQ assistant", "/faq"]
         ]
       : user
-        ? [["Queue", "/queue"], ["Clinic location", "/clinic"]]
+        ? [["Queue", "/queue"], ["Clinic location", "/clinic"], ["FAQ assistant", "/faq"]]
         : [];
 
   return (
@@ -105,12 +108,14 @@ export default function Navbar() {
         </span>
       </Link>
       {!user && (
-        <Link
-          to="/clinic"
-          className="ml-auto text-sm font-medium text-slate-700 hover:text-[#0f766e]"
-        >
-          Clinic location
-        </Link>
+        <div className="ml-auto flex items-center gap-4">
+          <Link to="/clinic" className="text-sm font-medium text-slate-700 hover:text-[#0f766e]">
+            Clinic location
+          </Link>
+          <Link to="/faq" className="text-sm font-medium text-slate-700 hover:text-[#0f766e]">
+            FAQ assistant
+          </Link>
+        </div>
       )}
 
       {user && (
@@ -125,16 +130,26 @@ export default function Navbar() {
 
           <button
             className="md:hidden text-[#0f766e] hover:text-[#115e59]"
-            onClick={() => setOpen((value) => !value)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => {
+              setMobileMenuOpen((value) => !value);
+              setNotificationsOpen(false);
+            }}
           >
             <Menu className="w-6 h-6" />
           </button>
 
-          {open && (
+          {mobileMenuOpen && (
             <div className="absolute right-4 top-12 w-64 bg-white border border-slate-200 shadow-lg rounded-lg">
               <nav className="flex flex-col space-y-2 p-4">
                 {navItems.map(([label, path]) => (
-                  <Link key={path} className="text-slate-700 hover:text-[#0f766e]" to={path}>
+                  <Link
+                    key={path}
+                    className="text-slate-700 hover:text-[#0f766e]"
+                    to={path}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
                     {label}
                   </Link>
                 ))}
@@ -149,7 +164,15 @@ export default function Navbar() {
             Role: {user.role}
           </span>
 
-          <button className="relative text-[#0f766e]" onClick={() => setOpen((value) => !value)}>
+          <button
+            className="relative text-[#0f766e]"
+            aria-label="Toggle notifications"
+            aria-expanded={notificationsOpen}
+            onClick={() => {
+              setNotificationsOpen((value) => !value);
+              setMobileMenuOpen(false);
+            }}
+          >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
               <span className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs">
@@ -158,7 +181,7 @@ export default function Navbar() {
             )}
           </button>
 
-          {open && (
+          {notificationsOpen && (
             <div className="absolute right-4 top-12 w-64 bg-white border border-slate-200 shadow-lg rounded-lg">
               {notifications.length === 0 && (
                 <p className="p-4 text-center text-slate-500 text-sm">No notifications</p>
