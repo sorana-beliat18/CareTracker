@@ -48,6 +48,10 @@ The optional `backend/requirements.txt` file is a readable dependency and
 software reference for project reports. For installation, npm always uses
 `package.json`, not `requirements.txt`.
 
+Public registration creates patient accounts only. Doctor and receptionist
+accounts must be provisioned by a trusted administrator; the demo seed scripts
+create local demo accounts for development.
+
 ## MongoDB Atlas Setup
 
 1. Open your existing MongoDB Atlas cluster.
@@ -124,10 +128,10 @@ The seed creates:
 | Receptionist | `reception@caretracker.local` | `CareTracker123!` |
 | Doctor | `doctor@caretracker.local` | `CareTracker123!` |
 
-Seeding only adds demo accounts that do not already exist. Existing accounts and
-notifications are preserved. The listed password is guaranteed only for demo
-accounts created by that seed run; existing accounts may have different
-passwords.
+Both seed scripts only add demo accounts that do not already exist. Existing
+accounts, notifications, and patient data are preserved. The listed password
+is guaranteed only for demo accounts created by that seed run; existing
+accounts may have different passwords.
 
 ## Two-Factor Authentication
 
@@ -155,6 +159,22 @@ API endpoints:
 - `POST /api/auth/login` checks the password and returns an MFA challenge.
 - `POST /api/auth/mfa/verify` verifies the six-digit code and issues the
   authenticated session.
+- `GET /api/patients` lists patient accounts for doctors.
+- `GET /api/patients/:id/history` returns a doctor's persisted records for one
+  patient; `GET /api/patients/me/history` returns the signed-in patient's own
+  history.
+- `GET /api/doctors` lists doctors available for appointment booking.
+- `GET` and `POST /api/appointments` list or create appointments. Patients can
+  only access their own appointments; doctors see appointments assigned to
+  them, and receptionists can manage all appointments.
+- `PATCH /api/appointments/:id/status` updates an appointment for its doctor
+  or a receptionist.
+- `GET /api/queue/live`, `POST /api/queue/join`, `DELETE /api/queue/leave`,
+  and receptionist-only `PATCH /api/queue/next` manage the live queue.
+- `GET` and `POST /api/checkins` read or save a patient's daily treatment
+  check-ins; doctors must provide the patient ID when reading.
+- `GET /api/plans/mine` returns a patient's assigned plans, while
+  `GET /api/logs/today` and `PATCH /api/logs/:id/toggle` manage today's tasks.
 
 ## Frontend Installation and Start
 

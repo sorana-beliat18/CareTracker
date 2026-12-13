@@ -4,78 +4,14 @@ import { useAuth } from "../context/AuthContext";
 import api from "../api/client";
 import RoleQuickNav from "../components/RoleQuickNav";
 
-const samplePatients = [
-  {
-    id: "p-101",
-    name: "John Doe",
-    age: 44,
-    primaryCondition: "Hypertension & Routine Check-ups",
-    adherence: "86%"
-  },
-  {
-    id: "p-102",
-    name: "Jane Smith",
-    age: 37,
-    primaryCondition: "Cardiology Follow-up",
-    adherence: "92%"
-  },
-  {
-    id: "p-103",
-    name: "Emily Davis",
-    age: 52,
-    primaryCondition: "Diagnostic Imaging & Recovery",
-    adherence: "78%"
-  }
-];
-
-const sampleHistoryByPatient = {
-  "p-101": [
-    {
-      id: "h-1",
-      type: "Consultation",
-      date: "Nov 27, 2026",
-      reason: "General Check-up & Blood Pressure Review",
-      notes: "BP 120/78 mmHg. Patient reports taking morning medication consistently and walking daily.",
-      status: "Completed"
-    },
-    {
-      id: "h-2",
-      type: "Lab Panel",
-      date: "Nov 18, 2026",
-      reason: "Comprehensive Metabolic & Lipid Panel",
-      notes: "Glucose and electrolytes normal; advised continued low-sodium diet.",
-      status: "Reviewed"
-    }
-  ],
-  "p-102": [
-    {
-      id: "h-3",
-      type: "Follow-up Visit",
-      date: "Nov 24, 2026",
-      reason: "Cardiology Follow-up",
-      notes: "Resting heart rate steady at 66 bpm; no chest discomfort or palpitations reported.",
-      status: "Completed"
-    }
-  ],
-  "p-103": [
-    {
-      id: "h-4",
-      type: "Diagnostic Review",
-      date: "Nov 24, 2026",
-      reason: "Diagnostic MRI Review",
-      notes: "Imaging results reviewed with patient; physical therapy exercises scheduled twice weekly.",
-      status: "Follow-up Scheduled"
-    }
-  ]
-};
-
 export default function PatientHistory() {
   const { user } = useAuth() || {};
-  const [patients, setPatients] = useState(samplePatients);
+  const [patients, setPatients] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedPatientId, setSelectedPatientId] = useState(samplePatients[0].id);
-  const [patientHistory, setPatientHistory] = useState(sampleHistoryByPatient[samplePatients[0].id] || []);
+  const [selectedPatientId, setSelectedPatientId] = useState("");
+  const [patientHistory, setPatientHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchPatients = async () => {
@@ -87,7 +23,7 @@ export default function PatientHistory() {
           if (firstId) setSelectedPatientId(String(firstId));
         }
       } catch {
-        setPatients(samplePatients);
+        setError("Could not load patients. Please try again.");
       }
     };
     fetchPatients();
@@ -103,13 +39,10 @@ export default function PatientHistory() {
       setLoadingHistory(true);
       try {
         const response = await api.get(`/patients/${selectedPatientId}/history`);
-        if (Array.isArray(response.data) && response.data.length > 0) {
-          setPatientHistory(response.data);
-        } else {
-          setPatientHistory(sampleHistoryByPatient[selectedPatientId] || []);
-        }
+        setPatientHistory(response.data);
       } catch {
-        setPatientHistory(sampleHistoryByPatient[selectedPatientId] || []);
+        setPatientHistory([]);
+        setError("Could not load this patient's history. Please try again.");
       } finally {
         setLoadingHistory(false);
       }
@@ -124,7 +57,7 @@ export default function PatientHistory() {
     return patients.filter(
       (p) =>
         (p.name || "").toLowerCase().includes(q) ||
-        (p.primaryCondition || "").toLowerCase().includes(q)
+        (p.diagnosis || "").toLowerCase().includes(q)
     );
   }, [patients, searchQuery]);
 
@@ -136,6 +69,7 @@ export default function PatientHistory() {
   return (
     <main className="bg-[#F6F8F7] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
         {/* Header */}
         <div className="mb-8">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase mb-1">
@@ -145,7 +79,7 @@ export default function PatientHistory() {
             Patient <span className="text-[#0f766e]">History</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Select a patient to inspect past visits, clinical notes, diagnostic summaries, and treatment adherence.
+            Select a patient to inspect appointments, treatment plans, completed care tasks, and check-ins.
           </p>
         </div>
 
@@ -188,7 +122,7 @@ export default function PatientHistory() {
                   const pid = String(patient.id || patient._id);
                   return (
                     <option key={pid} value={pid}>
-                      {patient.name} {patient.primaryCondition ? `— ${patient.primaryCondition}` : ""}
+                      {patient.name} {patient.diagnosis ? `— ${patient.diagnosis}` : ""}
                     </option>
                   );
                 })}
@@ -206,7 +140,7 @@ export default function PatientHistory() {
                   <h2 className="text-base font-bold text-slate-900">{selectedPatient.name}</h2>
                   <p className="text-xs text-slate-500">
                     {selectedPatient.age ? `Age ${selectedPatient.age} • ` : ""}
-                    {selectedPatient.primaryCondition || "Active Care Patient"}
+                    {selectedPatient.diagnosis || "Active Care Patient"}
                   </p>
                 </div>
               </div>

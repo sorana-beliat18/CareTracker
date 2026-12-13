@@ -13,77 +13,11 @@ import { useAuth } from "../context/AuthContext";
 import RoleQuickNav from "../components/RoleQuickNav";
 import api from "../api/client";
 
-const samplePatients = [
-  {
-    id: "p-101",
-    name: "John Doe",
-    age: 44,
-    diagnosis: "Essential Hypertension (Stage 1)",
-    activePlan: {
-      id: "plan-101",
-      title: "Cardiovascular & Blood Pressure Recovery Plan",
-      specialty: "Cardiology",
-      duration: 14,
-      instructions:
-        "Take Lisinopril 10mg each morning after breakfast, record resting BP every afternoon, and limit sodium intake.",
-      adherence: 86,
-      tasks: [
-        { id: "t-1", task: "Take Lisinopril 10mg after breakfast", done: true },
-        { id: "t-2", task: "Measure resting blood pressure & heart rate", done: true },
-        { id: "t-3", task: "20-minute brisk walk & 2L hydration check", done: false }
-      ],
-      checkIns: [
-        {
-          id: "c-1",
-          date: "Yesterday, 6:15 PM",
-          status: "On Track",
-          notes: "Feeling energetic after morning dose. Blood pressure reading was 122/78 mmHg."
-        }
-      ]
-    }
-  },
-  {
-    id: "p-102",
-    name: "Jane Smith",
-    age: 37,
-    diagnosis: "Type 2 Diabetes Mellitus",
-    activePlan: {
-      id: "plan-102",
-      title: "Glycemic Control & Nutrition Protocol",
-      specialty: "Endocrinology",
-      duration: 30,
-      instructions:
-        "Log fasting glucose before breakfast, take Metformin 500mg with meals, and complete post-meal walks.",
-      adherence: 92,
-      tasks: [
-        { id: "t-4", task: "Record fasting morning blood glucose", done: true },
-        { id: "t-5", task: "Take Metformin 500mg with breakfast & dinner", done: true },
-        { id: "t-6", task: "15-minute post-dinner walk", done: true }
-      ],
-      checkIns: [
-        {
-          id: "c-2",
-          date: "Today, 8:40 AM",
-          status: "On Track",
-          notes: "Fasting glucose was 104 mg/dL this morning. No stomach discomfort."
-        }
-      ]
-    }
-  },
-  {
-    id: "p-103",
-    name: "Emily Davis",
-    age: 52,
-    diagnosis: "Mild Persistent Asthma",
-    activePlan: null
-  }
-];
-
 export default function DoctorTreatments() {
   const { user } = useAuth() || {};
-  const [patients, setPatients] = useState(samplePatients);
+  const [patients, setPatients] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedPatientId, setSelectedPatientId] = useState(samplePatients[0].id);
+  const [selectedPatientId, setSelectedPatientId] = useState("");
 
   // Add / Assign Treatment Form State
   const [title, setTitle] = useState("");
@@ -92,6 +26,7 @@ export default function DoctorTreatments() {
   const [instructions, setInstructions] = useState("");
   const [tasksText, setTasksText] = useState("");
   const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchPatientsAndTemplates = async () => {
@@ -103,13 +38,23 @@ export default function DoctorTreatments() {
             name: p.name,
             age: p.age,
             diagnosis: p.diagnosis || p.primaryCondition || "General Clinical Care",
-            activePlan: p.activePlan || null
+            activePlan: p.activePlan
+              ? {
+                  ...p.activePlan,
+                  checkIns: p.checkIns || [],
+                  tasks: (p.activePlan.tasks || []).map((task, index) =>
+                    typeof task === "string"
+                      ? { id: `${p.activePlan.id}-${index}`, task, done: false }
+                      : task
+                  )
+                }
+              : null
           }));
           setPatients(normalized);
           setSelectedPatientId(normalized[0].id);
         }
       } catch {
-        // Keep realistic sample patients when offline or unauthenticated
+        setError("Could not load patients. Please try again.");
       }
     };
 
@@ -155,8 +100,8 @@ export default function DoctorTreatments() {
             )
           );
         }
-      } catch {
-        // Keep local adherence value on error
+      } catch (requestError) {
+        setError(requestError.response?.data?.message || "Could not load treatment adherence.");
       }
     };
 
@@ -176,59 +121,57 @@ export default function DoctorTreatments() {
       parsedTasks.length > 0
         ? parsedTasks
         : ["Take prescribed medication as directed", "Log daily symptoms & vitals"];
-
-    let createdTemplateId = `tpl-${Date.now()}`;
-    let assignedPlanId = `plan-${Date.now()}`;
+    const clinicalInstructions =
+      instructions.trim() ||
+      "Follow daily prescribed tasks and report any side effects through your daily check-in.";
 
     try {
       const { data: template } = await api.post("/templates", {
         title: title.trim(),
         specialty: specialty.trim() || selectedPatient.diagnosis,
+        instructions: clinicalInstructions,
         tasks: taskList
       });
-      if (template?._id) createdTemplateId = template._id;
 
       const { data: assigned } = await api.post("/plans/assign", {
         patientId: selectedPatient.id,
-        templateId: createdTemplateId,
+        templateId: template._id,
         startDate: new Date().toISOString().slice(0, 10),
         days: Number(duration) || 14
       });
-      if (assigned?._id) assignedPlanId = assigned._id;
-    } catch {
-      // Fall back to immediate local state update when offline/unauthenticated
+      const newPlan = {
+        id: assigned._id,
+        title: title.trim(),
+        specialty: specialty.trim() || selectedPatient.diagnosis,
+        duration: Number(duration) || 14,
+        instructions: clinicalInstructions,
+        adherence: 0,
+        tasks: taskList.map((task, idx) => ({
+          id: `${assigned._id}-${idx}`,
+          task,
+          done: false
+        })),
+        checkIns: []
+      };
+
+      setPatients((prev) =>
+        prev.map((patient) =>
+          String(patient.id) === String(selectedPatient.id)
+            ? { ...patient, activePlan: newPlan }
+            : patient
+        )
+      );
+      setTitle("");
+      setSpecialty("");
+      setDuration(14);
+      setInstructions("");
+      setTasksText("");
+      setError("");
+      setNotice(`Treatment plan assigned to ${selectedPatient.name}.`);
+      setTimeout(() => setNotice(""), 3500);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not assign the treatment plan.");
     }
-
-    const newPlan = {
-      id: assignedPlanId,
-      title: title.trim(),
-      specialty: specialty.trim() || selectedPatient.diagnosis,
-      duration: Number(duration) || 14,
-      instructions:
-        instructions.trim() ||
-        "Follow daily prescribed tasks and report any side effects through your daily check-in.",
-      adherence: 0,
-      tasks: taskList.map((task, idx) => ({
-        id: `task-${Date.now()}-${idx}`,
-        task,
-        done: false
-      })),
-      checkIns: []
-    };
-
-    setPatients((prev) =>
-      prev.map((p) =>
-        String(p.id) === String(selectedPatient.id) ? { ...p, activePlan: newPlan } : p
-      )
-    );
-
-    setTitle("");
-    setSpecialty("");
-    setDuration(14);
-    setInstructions("");
-    setTasksText("");
-    setNotice(`Treatment plan assigned to ${selectedPatient.name}.`);
-    setTimeout(() => setNotice(""), 3500);
   };
 
   const activePlan = selectedPatient?.activePlan || null;
@@ -238,6 +181,7 @@ export default function DoctorTreatments() {
   return (
     <main className="bg-[#F6F8F7] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
         {/* Header */}
         <div className="mb-8">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase mb-1">

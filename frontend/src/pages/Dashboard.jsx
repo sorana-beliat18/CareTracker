@@ -2,41 +2,32 @@ import { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import RoleQuickNav from "../components/RoleQuickNav";
 import AppointmentCard from "../components/AppointmentCard";
-import { getAppointments } from "../services/careService";
+import { getAppointments, updateAppointmentStatus } from "../services/careService";
 import { Calendar, Clock, CheckCircle2, Activity, Search } from "lucide-react";
-
-const sampleAppointments = [
-  { id: 1, patient: "John Doe", time: "10:00 AM", date: "Nov 24, 2026", reason: "General Check-up", doctor: "Dr. Elena Vance", status: "Waiting" },
-  { id: 2, patient: "Jane Smith", time: "11:00 AM", date: "Nov 24, 2026", reason: "Cardiology Follow-up", doctor: "Dr. Marcus Johnson", status: "Confirmed" },
-  { id: 3, patient: "Emily Davis", time: "12:00 PM", date: "Nov 24, 2026", reason: "Diagnostic MRI Review", doctor: "Dr. Sarah Brown", status: "Completed" },
-  { id: 4, patient: "Michael Brown", time: "01:30 PM", date: "Nov 24, 2026", reason: "Comprehensive Blood Panel", doctor: "Dr. Elena Vance", status: "Waiting" },
-  { id: 5, patient: "Sarah White", time: "02:45 PM", date: "Nov 24, 2026", reason: "Post-Op Consultation", doctor: "Dr. David Green", status: "Confirmed" }
-];
 
 export default function Dashboard() {
   const { user } = useAuth() || {};
   const [appointments, setAppointments] = useState([]);
   const [filter, setFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchAppointments = async () => {
-      try {
-        const data = await getAppointments();
-        setAppointments(data && data.length > 0 ? data : sampleAppointments);
-      } catch {
-        setAppointments(sampleAppointments);
-      }
-    };
-    fetchAppointments();
+    getAppointments()
+      .then(setAppointments)
+      .catch(() => setError("Could not load appointments. Please try again."));
   }, []);
 
-  const handleUpdateStatus = (id, status) => {
-    setAppointments(
-      appointments.map((appointment) =>
-        appointment.id === id ? { ...appointment, status } : appointment
-      )
-    );
+  const handleUpdateStatus = async (id, status) => {
+    setError("");
+    try {
+      const updated = await updateAppointmentStatus(id, status);
+      setAppointments((items) => items.map((appointment) =>
+        appointment.id === id ? updated : appointment
+      ));
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not update appointment.");
+    }
   };
 
   const totalCount = appointments.length;
@@ -135,6 +126,7 @@ export default function Dashboard() {
 
         {/* Appointments Section */}
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
+          {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Today&apos;s Schedule</h2>

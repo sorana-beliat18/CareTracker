@@ -14,6 +14,9 @@ const roleNavItems = {
     { path: "/queue", title: "Live Queue", subtitle: "Manage patient queue", icon: Users },
     { path: "/doctortreatments", title: "Doctor Treatments", subtitle: "Prescribe & track adherence", icon: ClipboardCheck },
     { path: "/patienthistory", title: "Patient History", subtitle: "Patient records & notes", icon: FileText }
+  ],
+  receptionist: [
+    { path: "/queue", title: "Live Queue", subtitle: "Call the next patient", icon: Users }
   ]
 };
 

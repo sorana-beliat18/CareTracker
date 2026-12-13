@@ -4,61 +4,44 @@ import { useAuth } from "../context/AuthContext";
 import RoleQuickNav from "../components/RoleQuickNav";
 import api from "../api/client";
 
-const samplePlan = {
-  id: "demo-plan-1",
-  title: "Cardiovascular & Blood Pressure Recovery Plan",
-  specialty: "Cardiology • Dr. Elena Vance",
-  schedule: "Daily Regimen • 14 Days (Nov 25 – Dec 09, 2026)",
-  adherence: 86,
-  instructions:
-    "Take prescribed morning medication with water after breakfast, record blood pressure each afternoon, and avoid high-sodium meals."
-};
-
-const sampleLogs = [
-  { _id: "1", task: "Take Lisinopril 10mg after breakfast", done: true },
-  { _id: "2", task: "Measure resting blood pressure & heart rate", done: false },
-  { _id: "3", task: "20-minute brisk walk & hydration check (2L water)", done: false }
-];
-
-const sampleEntries = [
-  {
-    id: 1,
-    date: "Yesterday, 6:15 PM",
-    status: "On Track",
-    notes: "Feeling energetic after morning dose. Blood pressure reading was 122/78 mmHg."
-  }
-];
-
 export default function Treatments() {
   const { user } = useAuth() || {};
-  const [plan, setPlan] = useState(samplePlan);
-  const [logs, setLogs] = useState(sampleLogs);
+  const [plan, setPlan] = useState(null);
+  const [logs, setLogs] = useState([]);
   const [status, setStatus] = useState("On Track");
   const [notes, setNotes] = useState("");
-  const [entries, setEntries] = useState(sampleEntries);
+  const [entries, setEntries] = useState([]);
   const [savedNotice, setSavedNotice] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { data: todayLogs } = await api.get("/logs/today");
-        if (Array.isArray(todayLogs) && todayLogs.length > 0) {
-          setLogs(todayLogs);
-          const firstPlanId = todayLogs[0]?.planId;
-          if (firstPlanId) {
-            const { data: adherenceStats } = await api.get(`/plans/${firstPlanId}/adherence`);
-            if (Array.isArray(adherenceStats) && adherenceStats.length > 0) {
-              const latest = adherenceStats[adherenceStats.length - 1];
-              setPlan((prev) => ({
-                ...prev,
-                id: firstPlanId,
-                adherence: latest.adherencePercentage ?? prev.adherence
-              }));
-            }
-          }
+        const [plansResponse, logsResponse, checkInsResponse] = await Promise.all([
+          api.get("/plans/mine"),
+          api.get("/logs/today"),
+          api.get("/checkins")
+        ]);
+        setLogs(logsResponse.data);
+        setEntries(checkInsResponse.data);
+
+        const today = new Date().toISOString().slice(0, 10);
+        const activePlan = plansResponse.data.find(
+          (item) => item.startDate <= today && item.endDate >= today
+        );
+        if (activePlan) {
+          const { data: adherenceStats } = await api.get(`/plans/${activePlan.id}/adherence`);
+          const latest = adherenceStats[adherenceStats.length - 1];
+          setPlan({
+            ...activePlan,
+            adherence: latest?.adherencePercentage ?? 0,
+            specialty: `${activePlan.specialty} · ${activePlan.doctor}`,
+            schedule: `${activePlan.startDate} – ${activePlan.endDate}`,
+            instructions: activePlan.instructions || activePlan.tasks.join("; ")
+          });
         }
-      } catch {
-        // Keep sample data when backend is offline or unauthenticated
+      } catch (requestError) {
+        setError(requestError.response?.data?.message || "Could not load treatment information.");
       }
     };
 
@@ -66,36 +49,29 @@ export default function Treatments() {
   }, []);
 
   const handleToggleLog = async (logId) => {
-    const previousLogs = logs;
-    setLogs((prev) =>
-      prev.map((log) => ((log._id || log.id) === logId ? { ...log, done: !log.done } : log))
-    );
-
     try {
-      await api.patch(`/logs/${logId}/toggle`);
-    } catch {
-      // If using demo IDs offline, keep local toggle; only rollback if it was a real Mongo ObjectId
-      if (String(logId).length === 24) {
-        setLogs(previousLogs);
-      }
+      const { data } = await api.patch(`/logs/${logId}/toggle`);
+      setLogs((prev) => prev.map((log) => log._id === logId ? data : log));
+      setError("");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not update this task.");
     }
   };
 
-  const handleSubmitEntry = (e) => {
+  const handleSubmitEntry = async (e) => {
     e.preventDefault();
     if (!notes.trim()) return;
 
-    const newEntry = {
-      id: Date.now(),
-      date: "Today, " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      status,
-      notes: notes.trim()
-    };
-
-    setEntries((prev) => [newEntry, ...prev]);
-    setNotes("");
-    setSavedNotice("Daily progress & feedback logged for your doctor.");
-    setTimeout(() => setSavedNotice(""), 3000);
+    try {
+      const { data } = await api.post("/checkins", { status, notes });
+      setEntries((prev) => [data, ...prev]);
+      setNotes("");
+      setError("");
+      setSavedNotice("Daily progress & feedback logged for your doctor.");
+      setTimeout(() => setSavedNotice(""), 3000);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not save your check-in.");
+    }
   };
 
   const completedCount = logs.filter((log) => log.done).length;
@@ -104,6 +80,7 @@ export default function Treatments() {
   return (
     <main className="bg-[#F6F8F7] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
         {/* Header */}
         <div className="mb-8">
           <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase mb-1">
@@ -127,15 +104,15 @@ export default function Treatments() {
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0f766e]/10 text-[#0f766e] mb-2">
                 Active Plan
               </span>
-              <h2 className="text-xl font-bold text-slate-900">{plan.title}</h2>
+              <h2 className="text-xl font-bold text-slate-900">{plan?.title || "No active treatment plan"}</h2>
               <div className="flex flex-wrap items-center gap-4 text-sm text-slate-500 mt-1.5">
                 <span className="inline-flex items-center gap-1.5">
                   <Stethoscope className="w-4 h-4 text-[#0f766e]" />
-                  {plan.specialty}
+                  {plan?.specialty || "Your doctor has not assigned a plan yet."}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-[#0f766e]" />
-                  {plan.schedule}
+                  {plan?.schedule || ""}
                 </span>
               </div>
             </div>
@@ -144,13 +121,13 @@ export default function Treatments() {
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Overall Adherence
               </p>
-              <p className="text-2xl font-bold text-[#0f766e] tabular-nums">{plan.adherence}%</p>
+              <p className="text-2xl font-bold text-[#0f766e] tabular-nums">{plan?.adherence || 0}%</p>
             </div>
           </div>
 
           <p className="text-sm text-slate-600 mt-4 leading-relaxed">
             <span className="font-semibold text-slate-800">Doctor Instructions: </span>
-            {plan.instructions}
+            {plan?.instructions || "Your assigned daily care tasks will appear here."}
           </p>
         </div>
 
@@ -273,7 +250,7 @@ export default function Treatments() {
                 <div className="space-y-3">
                   {entries.map((entry) => (
                     <div
-                      key={entry.id}
+                      key={entry._id || entry.id}
                       className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">

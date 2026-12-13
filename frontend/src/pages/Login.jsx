@@ -34,7 +34,12 @@ export default function Login() {
 
   function finishLogin(data) {
     saveSession(data);
-    navigate(data.user?.role === "doctor" ? "/dashboard" : "/patientdashboard");
+    const destination = {
+      doctor: "/dashboard",
+      receptionist: "/queue",
+      patient: "/patientdashboard"
+    }[data.user?.role] || "/login";
+    navigate(destination);
   }
 
   if (challenge) {

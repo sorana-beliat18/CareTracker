@@ -14,8 +14,7 @@ export default function Register() {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: "",
-    role: "patient"
+    password: ""
   });
   const [error, setError] = useState("");
   const [challenge, setChallenge] = useState(null);
@@ -39,7 +38,7 @@ export default function Register() {
 
   function finishRegistration(data) {
     saveSession(data);
-    navigate("/dashboard");
+    navigate("/patientdashboard");
   }
 
   if (challenge) {
@@ -104,22 +103,6 @@ export default function Register() {
                 placeholder="Enter your password"
                 className="border border-slate-300 rounded-xl px-4 py-3 focus:ring-2 focus:ring-teal-500 w-full"
               />
-            </div>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, role: "patient" })}
-                className={`w-full py-3 rounded-lg text-center ${form.role === "patient" ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}`}
-              >
-                Patient
-              </button>
-              <button
-                type="button"
-                onClick={() => setForm({ ...form, role: "doctor" })}
-                className={`w-full py-3 rounded-lg text-center ${form.role === "doctor" ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}`}
-              >
-                Doctor
-              </button>
             </div>
             <button
               type="submit"

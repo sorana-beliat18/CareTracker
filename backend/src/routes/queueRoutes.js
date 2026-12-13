@@ -26,36 +26,48 @@ async function getAverageMinutes() {
 }
 
 // GET /api/queue/live
-router.get("/live", requireAuth, async (req, res, next) => {
-  try {
-    const activeQueue = await QueueEntry.find({
-      status: { $in: ["in_progress", "waiting"] }
-    })
-      .populate("patientId", "name email")
-      .sort({ joinedAt: 1 });
+router.get(
+  "/live",
+  requireAuth,
+  requireRole("patient", "doctor", "receptionist"),
+  async (req, res, next) => {
+    try {
+      const activeQueue = await QueueEntry.find({
+        status: { $in: ["in_progress", "waiting"] }
+      }).sort({ joinedAt: 1 });
+      const isStaff = req.user.role !== "patient";
+      if (isStaff) await QueueEntry.populate(activeQueue, { path: "patientId", select: "name" });
 
-    const avgMinutes = await getAverageMinutes();
-    const waitingList = activeQueue.filter((e) => e.status === "waiting");
+      const avgMinutes = await getAverageMinutes();
+      const waitingList = activeQueue.filter((entry) => entry.status === "waiting");
+      const hasCurrentConsultation = activeQueue.some((entry) => entry.status === "in_progress");
 
-    const queue = activeQueue.map((entry) => {
-      const waitIndex = waitingList.findIndex((w) => w._id.equals(entry._id));
-      const position = entry.status === "in_progress" ? 0 : waitIndex + 1;
-      return {
-        ...entry.toObject(),
-        position,
-        estimatedWaitMinutes: entry.status === "in_progress" ? 0 : waitIndex * avgMinutes
-      };
-    });
+      const visibleQueue = isStaff
+        ? activeQueue
+        : activeQueue.filter((entry) => String(entry.patientId) === String(req.userId));
+      const queue = visibleQueue.map((entry) => {
+        const waitIndex = waitingList.findIndex((waiting) => waiting._id.equals(entry._id));
+        const position = entry.status === "in_progress" ? 0 : waitIndex + 1;
+        const aheadIncludingCurrent = waitIndex + (hasCurrentConsultation ? 1 : 0);
+        return {
+          ...entry.toObject(),
+          isMine: String(entry.patientId?._id || entry.patientId) === String(req.userId),
+          position,
+          estimatedWaitMinutes: entry.status === "in_progress" ? 0 : aheadIncludingCurrent * avgMinutes
+        };
+      });
 
-    res.json({
-      totalWaiting: waitingList.length,
-      averageConsultationMinutes: avgMinutes,
-      queue
-    });
-  } catch (error) {
-    next(error);
+      res.json({
+        totalWaiting: waitingList.length,
+        averageConsultationMinutes: avgMinutes,
+        currentlyInProgress: hasCurrentConsultation,
+        queue
+      });
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
 // POST /api/queue/join (Patient)
 router.post("/join", requireAuth, requireRole("patient"), async (req, res, next) => {

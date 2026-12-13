@@ -9,7 +9,13 @@ export default function ProtectedRoute({ children, roles }) {
   if (roles && !roles.includes(user.role)) {
     return (
       <Navigate
-        to={user.role === "doctor" ? "/dashboard" : "/patientdashboard"}
+        to={
+          user.role === "doctor"
+            ? "/dashboard"
+            : user.role === "receptionist"
+              ? "/queue"
+              : "/patientdashboard"
+        }
         replace
       />
     );

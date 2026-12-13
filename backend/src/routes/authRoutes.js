@@ -48,12 +48,21 @@ function mfaSetupResponse(user, encryptedSecret) {
 
 router.post("/register", async (req, res, next) => {
   try {
-    const { name, email, password, role = "patient" } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ message: "Name, email, and password are required" });
+    const { name, email, password, role } = req.body;
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.trim().length > 100 ||
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof password !== "string" ||
+      password.length < 8 ||
+      password.length > 128
+    ) {
+      return res.status(400).json({ message: "A valid name, email, and password of at least eight characters are required" });
     }
-    if (!["patient", "receptionist", "doctor"].includes(role)) {
-      return res.status(400).json({ message: "Invalid role" });
+    if (role && role !== "patient") {
+      return res.status(400).json({ message: "Public registration is limited to patient accounts" });
     }
 
     const existing = await User.findOne({ email: email.toLowerCase().trim() });
@@ -68,8 +77,7 @@ router.post("/register", async (req, res, next) => {
       email: email.toLowerCase().trim(),
       passwordHash,
       mfaSecret: mfa.encryptedSecret,
-      mfaEnabled: false,
-      role
+      mfaEnabled: false
     });
 
     res.status(201).json({
@@ -87,7 +95,7 @@ router.post("/register", async (req, res, next) => {
 router.post("/login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
+    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
       return res.status(400).json({ message: "Email and password are required" });
     }
 
@@ -169,8 +177,8 @@ router.get("/me", requireAuth, async (req, res, next) => {
 router.patch("/me", requireAuth, async (req, res, next) => {
   try {
     const { name } = req.body;
-    if (!name || !name.trim()) {
-      return res.status(400).json({ message: "Name is required" });
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+      return res.status(400).json({ message: "A valid name is required" });
     }
 
     const user = await User.findByIdAndUpdate(

@@ -6,7 +6,7 @@ const statusStyles = {
   Completed: "bg-slate-100 text-slate-600 border-slate-200/80"
 };
 
-export default function AppointmentCard({ appointment, onUpdateStatus }) {
+export default function AppointmentCard({ appointment, onUpdateStatus, canUpdate = true }) {
   const { id, patient = "Patient", time, date, reason, doctor, status = "Waiting" } = appointment || {};
 
   const initials = patient
@@ -54,7 +54,7 @@ export default function AppointmentCard({ appointment, onUpdateStatus }) {
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {canUpdate && <div className="flex items-center gap-1.5">
           {status === "Waiting" && (
             <button
               onClick={() => onUpdateStatus(id, "Confirmed")}
@@ -73,7 +73,7 @@ export default function AppointmentCard({ appointment, onUpdateStatus }) {
               Complete
             </button>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

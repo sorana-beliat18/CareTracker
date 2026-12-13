@@ -1,47 +1,26 @@
-import React, { useState, useMemo } from "react";
-import { Search, FileText, Stethoscope, FlaskConical, Calendar } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { Search, FileText, Stethoscope, Calendar } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import RoleQuickNav from "../components/RoleQuickNav";
+import { getAppointmentHistory } from "../services/careService";
 
-const sampleHistory = [
-  {
-    id: 1,
-    date: "Nov 27, 2026",
-    type: "Visit",
-    title: "General Check-up & Blood Pressure Review",
-    provider: "Dr. Elena Vance • General Practice",
-    summary: "Vitals stable (BP 120/78 mmHg). Continued daily walking and hydration plan.",
-    details: "No acute symptoms reported. Routine follow-up scheduled in 4 weeks."
-  },
-  {
-    id: 2,
-    date: "Nov 18, 2026",
-    type: "Lab Result",
-    title: "Comprehensive Metabolic & Lipid Panel",
-    provider: "CareTracker Diagnostics Lab",
-    summary: "Fasting glucose, HbA1c, and electrolytes within target reference range.",
-    details: "LDL slightly elevated; dietary sodium reduction recommended."
-  },
-  {
-    id: 3,
-    date: "Nov 05, 2026",
-    type: "Prescription",
-    title: "Lisinopril 10mg Daily Regimen",
-    provider: "Dr. Marcus Johnson • Cardiology",
-    summary: "Started once-daily morning dose with afternoon blood pressure tracking.",
-    details: "Advised to report dizziness or persistent dry cough."
-  }
-];
-
-const filterOptions = ["All", "Visit", "Lab Result", "Prescription"];
+const filterOptions = ["All", "Visit", "Prescription"];
 
 export default function History() {
   const { user } = useAuth() || {};
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("All");
+  const [records, setRecords] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getAppointmentHistory()
+      .then(setRecords)
+      .catch(() => setError("Could not load your history. Please try again."));
+  }, []);
 
   const filteredRecords = useMemo(() => {
-    return sampleHistory.filter((item) => {
+    return records.filter((item) => {
       const matchesType = selectedType === "All" || item.type === selectedType;
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
@@ -52,10 +31,9 @@ export default function History() {
         item.details.toLowerCase().includes(q);
       return matchesType && matchesSearch;
     });
-  }, [searchQuery, selectedType]);
+  }, [records, searchQuery, selectedType]);
 
   const getTypeIcon = (type) => {
-    if (type === "Lab Result") return <FlaskConical className="w-4 h-4 text-[#0f766e]" />;
     if (type === "Prescription") return <Stethoscope className="w-4 h-4 text-[#0f766e]" />;
     return <FileText className="w-4 h-4 text-[#0f766e]" />;
   };
@@ -71,11 +49,12 @@ export default function History() {
             Medical <span className="text-[#0f766e]">History</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Review your past visits, prescriptions, and diagnostic results in one place.
+            Review your appointments, assigned treatment plans, completed care tasks, and check-ins.
           </p>
         </div>
 
         <RoleQuickNav role={user?.role || "patient"} />
+        {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs mb-6">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

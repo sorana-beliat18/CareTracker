@@ -1,119 +1,67 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Users, Pill, FileText, UserCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
-import { bookAppointment, getAppointments } from "../services/careService";
+import { bookAppointment, getAppointments, getDoctors } from "../services/careService";
 import AppointmentCard from "../components/AppointmentCard";
 import RoleQuickNav from "../components/RoleQuickNav";
-
-const samplePatientAppointments = [
-  {
-    id: 101,
-    patient: "Clara Oswald",
-    doctor: "Dr. Elena Vance",
-    date: "Nov 27, 2026",
-    time: "10:00 AM",
-    reason: "General Check-up",
-    status: "Confirmed"
-  },
-  {
-    id: 102,
-    patient: "Clara Oswald",
-    doctor: "Dr. Marcus Johnson",
-    date: "Dec 02, 2026",
-    time: "01:30 PM",
-    reason: "Cardiology Follow-up",
-    status: "Waiting"
-  }
-];
 
 export default function PatientDashboard() {
   const { user } = useAuth() || {};
   const [appointments, setAppointments] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [newAppointment, setNewAppointment] = useState({
     department: "",
-    doctor: "",
+    doctorId: "",
     date: "",
     time: "",
     reason: ""
   });
   const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchAppointments = async () => {
-      try {
-        const data = await getAppointments();
-        if (data && data.length > 0) {
-          const filteredAppointments = data.filter(
-            (appointment) =>
-              appointment.patient === user?.name ||
-              appointment.patientEmail === user?.email ||
-              appointment.patientId === user?._id
-          );
-          setAppointments(filteredAppointments);
-        } else {
-          // Fallback to sample appointments with user's name
-          const fallbackAppointments = samplePatientAppointments.map(
-            (appointment) => ({
-              ...appointment,
-              patient: user?.name || "Patient"
-            })
-          );
-          setAppointments(fallbackAppointments);
-        }
-      } catch {
-        // Keep sample appointments when backend is offline
-        const fallbackAppointments = samplePatientAppointments.map(
-          (appointment) => ({
-            ...appointment,
-            patient: user?.name || "Patient"
-          })
-        );
-        setAppointments(fallbackAppointments);
-      }
-    };
-    fetchAppointments();
-  }, [user]);
+    Promise.all([getAppointments(), getDoctors()])
+      .then(([appointmentsData, doctorsData]) => {
+        setAppointments(appointmentsData);
+        setDoctors(doctorsData);
+      })
+      .catch(() => setError("Could not load appointments or doctors. Please try again."));
+  }, []);
 
   const handleAddAppointment = async (e) => {
     e.preventDefault();
     if (
       !newAppointment.department ||
-      !newAppointment.doctor ||
+      !newAppointment.doctorId ||
       !newAppointment.date ||
       !newAppointment.time ||
       !newAppointment.reason
     ) {
+      setError("Complete all appointment fields before booking.");
       return;
     }
 
-    const fallbackEntry = {
-      id: Date.now(),
-      patient: user?.name || "Patient",
-      patientEmail: user?.email || "",
-      doctor: newAppointment.doctor,
-      date: newAppointment.date,
-      time: newAppointment.time,
-      reason: `${newAppointment.department}: ${newAppointment.reason}`,
-      status: "Confirmed"
-    };
-
+    setError("");
     try {
-      const created = await bookAppointment(fallbackEntry);
-      setAppointments((prev) => [created || fallbackEntry, ...prev]);
-    } catch {
-      setAppointments((prev) => [fallbackEntry, ...prev]);
+      const created = await bookAppointment({
+        doctorId: newAppointment.doctorId,
+        department: newAppointment.department,
+        date: newAppointment.date,
+        time: newAppointment.time,
+        reason: newAppointment.reason
+      });
+      setAppointments((prev) => [created, ...prev]);
+      setConfirmation("Appointment booked successfully!");
+      setTimeout(() => setConfirmation(""), 3000);
+      setNewAppointment({
+        department: "",
+        doctorId: "",
+        date: "",
+        time: "",
+        reason: ""
+      });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Could not book the appointment.");
     }
-
-    setConfirmation("Appointment booked successfully!");
-    setTimeout(() => setConfirmation(""), 3000);
-    setNewAppointment({
-      department: "",
-      doctor: "",
-      date: "",
-      time: "",
-      reason: ""
-    });
   };
 
   const todayFormatted = new Date().toLocaleDateString("en-US", {
@@ -141,12 +89,6 @@ export default function PatientDashboard() {
             <p className="text-sm text-slate-500 mt-1">{todayFormatted}</p>
           </div>
 
-          <Link
-            to="/dashboard"
-            className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e] transition-colors"
-          >
-            Switch to Doctor View →
-          </Link>
         </div>
 
         {/* Quick-Navigation Action Bar */}
@@ -165,6 +107,7 @@ export default function PatientDashboard() {
                   {confirmation}
                 </div>
               )}
+              {error && <p className="mb-4 text-sm text-red-600" role="alert">{error}</p>}
               <form onSubmit={handleAddAppointment}>
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">
@@ -207,19 +150,20 @@ export default function PatientDashboard() {
                   </label>
                   <select
                     id="doctor"
-                    value={newAppointment.doctor}
+                    value={newAppointment.doctorId}
                     onChange={(e) =>
                       setNewAppointment({
                         ...newAppointment,
-                        doctor: e.target.value
+                        doctorId: e.target.value
                       })
                     }
+                    required
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
                   >
                     <option value="">Select a doctor</option>
-                    <option value="Dr. Elena Vance">Dr. Elena Vance</option>
-                    <option value="Dr. Marcus Johnson">Dr. Marcus Johnson</option>
-                    <option value="Dr. Sarah Brown">Dr. Sarah Brown</option>
+                    {doctors.map((doctor) => (
+                      <option key={doctor.id} value={doctor.id}>{doctor.name}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -233,6 +177,7 @@ export default function PatientDashboard() {
                   <input
                     type="date"
                     id="date"
+                    min={new Date().toISOString().slice(0, 10)}
                     value={newAppointment.date}
                     onChange={(e) =>
                       setNewAppointment({
@@ -240,6 +185,7 @@ export default function PatientDashboard() {
                         date: e.target.value
                       })
                     }
+                    required
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]/20 focus:border-[#0f766e]"
                   />
                 </div>
@@ -286,6 +232,7 @@ export default function PatientDashboard() {
                     id="reason"
                     placeholder="e.g., Routine check-up, blood pressure follow-up..."
                     value={newAppointment.reason}
+                    required
                     onChange={(e) =>
                       setNewAppointment({
                         ...newAppointment,
@@ -318,7 +265,7 @@ export default function PatientDashboard() {
                     <AppointmentCard
                       key={appointment.id}
                       appointment={appointment}
-                      onUpdateStatus={() => {}}
+                      canUpdate={false}
                     />
                   ))}
                 </div>

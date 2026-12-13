@@ -77,7 +77,7 @@ export default function App() {
         <Route
           path="/queue"
           element={
-            <ProtectedRoute roles={["doctor", "patient"]}>
+            <ProtectedRoute roles={["doctor", "patient", "receptionist"]}>
               <Queue />
             </ProtectedRoute>
           }

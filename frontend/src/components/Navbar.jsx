@@ -36,11 +36,33 @@ export default function Navbar() {
   }
 
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const homePath = user?.role === "doctor"
+    ? "/dashboard"
+    : user?.role === "receptionist"
+      ? "/queue"
+      : "/patientdashboard";
+  const navItems = user?.role === "doctor"
+    ? [
+        ["Dashboard", "/dashboard"],
+        ["Queue", "/queue"],
+        ["Treatments", "/doctortreatments"],
+        ["Patient History", "/patienthistory"],
+        ["Profile", "/profile"]
+      ]
+    : user?.role === "patient"
+      ? [
+          ["Dashboard", "/patientdashboard"],
+          ["Queue", "/queue"],
+          ["Treatments", "/treatments"],
+          ["History", "/history"],
+          ["Profile", "/profile"]
+        ]
+      : [["Queue", "/queue"]];
 
   return (
     <nav className="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-50 px-4 py-2.5 flex items-center justify-between">
       <Link
-        to={user?.role === "patient" ? "/patientdashboard" : "/dashboard"}
+        to={homePath}
         className="flex items-center space-x-2.5"
       >
         <svg
@@ -82,11 +104,11 @@ export default function Navbar() {
       {user && (
         <div className="flex items-center space-x-4">
           <nav className="hidden md:flex space-x-4">
-            <Link className="text-slate-700 hover:text-[#0f766e]" to="/dashboard">Dashboard</Link>
-            <Link className="text-slate-700 hover:text-[#0f766e]" to="/queue">Queue</Link>
-            <Link className="text-slate-700 hover:text-[#0f766e]" to="/treatments">Treatments</Link>
-            <Link className="text-slate-700 hover:text-[#0f766e]" to="/history">History</Link>
-            <Link className="text-slate-700 hover:text-[#0f766e]" to="/profile">Profile</Link>
+            {navItems.map(([label, path]) => (
+              <Link key={path} className="text-slate-700 hover:text-[#0f766e]" to={path}>
+                {label}
+              </Link>
+            ))}
           </nav>
 
           <button
@@ -99,11 +121,11 @@ export default function Navbar() {
           {open && (
             <div className="absolute right-4 top-12 w-64 bg-white border border-slate-200 shadow-lg rounded-lg">
               <nav className="flex flex-col space-y-2 p-4">
-                <Link className="text-slate-700 hover:text-[#0f766e]" to="/dashboard">Dashboard</Link>
-                <Link className="text-slate-700 hover:text-[#0f766e]" to="/queue">Queue</Link>
-                <Link className="text-slate-700 hover:text-[#0f766e]" to="/treatments">Treatments</Link>
-                <Link className="text-slate-700 hover:text-[#0f766e]" to="/history">History</Link>
-                <Link className="text-slate-700 hover:text-[#0f766e]" to="/profile">Profile</Link>
+                {navItems.map(([label, path]) => (
+                  <Link key={path} className="text-slate-700 hover:text-[#0f766e]" to={path}>
+                    {label}
+                  </Link>
+                ))}
                 <button className="text-left text-[#0f766e] hover:text-[#115e59]" onClick={handleLogout}>
                   Logout
                 </button>
